@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trips</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2453c9">
+<meta name="description" content="Your trip itineraries, day by day.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5f8,#0e1014);--card:light-dark(#ffffff,#171a20);--ink:light-dark(#14161a,#eceef2);
+--muted:light-dark(#5b6270,#9aa1ad);--line:light-dark(#e2e6ec,#2a2f38);
+--blue:light-dark(#2453c9,#86a3f6);--blue-soft:light-dark(#e7edfb,#1b243c);
+--orange:light-dark(#c85d0c,#f4a05a);--orange-soft:light-dark(#fdeee0,#36230f);
+--green:light-dark(#2c7a4b,#72d29b);--green-soft:light-dark(#e3f3ea,#14281d);
+--rose:light-dark(#b8355f,#f18cab);--rose-soft:light-dark(#fbe7ee,#351722);
+--tile:light-dark(#ffffff,#171a20)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+padding:0 env(safe-area-inset-right) calc(96px + env(safe-area-inset-bottom)) env(safe-area-inset-left);overflow-x:hidden;overscroll-behavior-y:contain}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:env(safe-area-inset-top)}
+.tiles{height:10px;background:repeating-conic-gradient(from 45deg,var(--blue) 0 25%,var(--tile) 0 50%) 0 0/10px 10px;opacity:.9}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 4px 16px;max-width:720px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;letter-spacing:-.01em}
+.logo{width:36px;height:36px;flex:none;border-radius:11px;box-shadow:0 2px 8px rgb(36 83 201/.35)}
+.barR{display:flex;align-items:center;gap:2px;min-width:0}
+.status{font-size:13px;color:var(--muted);text-align:right;padding-right:4px}
+.iconbtn{width:44px;height:44px;border:0;background:transparent;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
+.iconbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 12px;max-width:720px;margin:0 auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0e1014)}
+.chip.add{color:var(--blue);border-style:dashed}
+main{max-width:720px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.banner{margin:4px 0 12px;padding:14px 16px;border-radius:14px;background:var(--blue-soft)}
+.banner p{margin:0 0 10px;font-size:15px}
+.banner .acts{margin:0}
+.hero{padding:18px 18px 16px;margin-top:4px}
+.hero h1{margin:0;font-size:26px;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
+.hero .dates{color:var(--muted);margin-top:4px;font-size:15px}
+.hero .when{display:inline-block;margin-top:10px;font-weight:600;font-size:14px;color:var(--blue);background:var(--blue-soft);padding:4px 10px;border-radius:999px}
+.hero .tnote{margin:12px 0 0;font-size:15px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.heroRow{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.heroBtns{display:flex;flex:none}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--blue);padding:0 8px}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0e1014)}
+.btn.danger{color:var(--rose);border-color:transparent;background:transparent;padding:0 8px}
+.btn.danger.armed{background:var(--rose);color:#fff}
+.btn.wide{width:100%}
+.next{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--orange-soft)}
+.next .lbl{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--orange)}
+.next .ttl{font-size:19px;font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+.next .sub{color:var(--muted);font-size:15px;margin-top:2px;overflow-wrap:anywhere}
+.next .cd{font-size:30px;font-weight:700;color:var(--orange);margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.1}
+.next.now{background:var(--green-soft)}.next.now .lbl,.next.now .cd{color:var(--green)}
+.counts{margin-top:12px;font-size:14px;color:var(--muted)}
+.counts b{color:var(--orange)}
+.days{margin-top:8px}
+.day{margin-top:18px}
+.dayHead{display:flex;align-items:baseline;gap:10px;padding:0 4px 8px;position:sticky;top:var(--hh,124px);z-index:2;background:var(--bg)}
+.dayHead h2{margin:0;font-size:17px;font-weight:700}
+.dayHead .dn{font-size:13px;color:var(--muted);font-weight:600}
+.dayHead .today{font-size:12px;font-weight:700;color:var(--green);background:var(--green-soft);padding:2px 8px;border-radius:999px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:62px 36px 1fr;gap:10px;align-items:start;width:100%;text-align:left;padding:12px 12px 12px 10px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+button.item:active{transform:scale(.99)}
+.item.past{opacity:.55}
+.item.live{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}
+.item.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 3px var(--orange)}100%{box-shadow:0 0 0 0 transparent}}
+.time{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;padding-top:7px;text-align:right}
+.time small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+.ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.k-flight{background:var(--blue-soft);color:var(--blue)}.k-transit{background:var(--green-soft);color:var(--green)}
+.k-stay{background:var(--orange-soft);color:var(--orange)}.k-plan{background:var(--rose-soft);color:var(--rose)}
+.k-food{background:var(--orange-soft);color:var(--orange)}.k-other{background:var(--line);color:var(--muted)}
+.body{min-width:0}
+.body .t{font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.body .p{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.body .n{font-size:14px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--muted)}
+.tag.warn{background:var(--orange-soft);color:var(--orange)}
+.empty{padding:28px 18px;text-align:center;color:var(--muted)}
+.empty .btn{margin-top:12px}
+.fab{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:8px;min-height:56px;padding:0 22px 0 18px;border:0;border-radius:28px;background:var(--blue);color:light-dark(#fff,#0e1014);font-weight:700;font-size:16px;box-shadow:0 6px 18px rgb(0 0 0/.22)}
+.fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92dvh;border-radius:20px 20px 0 0;background:var(--card);color:var(--ink)}
+@media(min-width:600px){.sheet{margin:auto;border-radius:20px}}
+.sheet::backdrop{background:rgb(0 0 0/.45)}
+.sheet form,.sheet .pad{display:flex;flex-direction:column;gap:14px;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0;font-size:20px}
+.sheet p{margin:0;font-size:15px;color:var(--muted)}
+.f{display:flex;flex-direction:column;gap:6px;min-width:0}
+.f>span{font-size:13px;font-weight:600;color:var(--muted)}
+.f input,.f select,.f textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.f textarea{min-height:76px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border:0;margin:0;padding:0;min-width:0}
+.kinds legend{font-size:13px;font-weight:600;color:var(--muted);padding:0;margin-bottom:6px}
+.kinds label{position:relative}
+.kinds input{position:absolute;opacity:0;inset:0}
+.kinds span{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px solid var(--line);font-size:14px;font-weight:600;text-align:center;padding:0 4px}
+.kinds input:checked+span{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0e1014)}
+.kinds input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.check input{width:22px;height:22px;accent-color:var(--orange)}
+.acts{display:flex;align-items:center;gap:8px;margin-top:4px}
+.acts .sp{flex:1}
+.err{color:var(--rose)!important;font-size:14px;min-height:1em}
+.msg{font-size:14px!important;min-height:1em}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;font-weight:600;max-width:calc(100% - 32px);text-align:center}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="tiles" aria-hidden="true"></div>
+  <div class="bar">
+    <span class="brand"><img class="logo" src="icon-192.png" alt=""><span>Trips</span></span>
+    <span class="barR">
+      <span class="status" id="status" role="status" aria-live="polite"></span>
+      <button class="btn ghost" id="install" type="button" hidden>Install</button>
+      <button class="iconbtn" id="menuBtn" type="button" aria-label="Backup and settings"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
+    </span>
+  </div>
+  <nav class="chips" id="chips" aria-label="Trips"></nav>
+</header>
+<main>
+  <div class="banner" id="sharedBanner" hidden>
+    <p id="sharedText">Someone shared this trip with you. You're looking at their copy.</p>
+    <div class="acts"><button class="btn primary" id="sharedSave" type="button">Save to my trips</button><button class="btn" id="sharedClose" type="button">Close</button></div>
+  </div>
+  <section class="hero card" id="hero"></section>
+  <section class="days" id="days" aria-label="Itinerary"></section>
+</main>
+<button class="fab" id="fab" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button>
+<input type="file" id="fileIn" accept="application/json,.json" hidden>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<dialog class="sheet" id="itemSheet" aria-labelledby="itemTitle">
+  <form id="itemForm" novalidate>
+    <h3 id="itemTitle">Add to itinerary</h3>
+    <fieldset class="kinds" id="kinds"><legend>Type</legend></fieldset>
+    <label class="f"><span>What</span><input name="title" autocomplete="off" placeholder="e.g. Flight to Madrid"></label>
+    <div class="row2">
+      <label class="f"><span>Date</span><input type="date" name="date"></label>
+      <label class="f"><span>Start time</span><input type="time" name="time"></label>
+    </div>
+    <div class="row2">
+      <label class="f"><span>End date</span><input type="date" name="endDate"></label>
+      <label class="f"><span>End time</span><input type="time" name="endTime"></label>
+    </div>
+    <label class="f"><span>Where</span><input name="place" autocomplete="off" placeholder="Airport, neighbourhood, venue"></label>
+    <label class="f"><span>Notes</span><textarea name="note" placeholder="Anything worth remembering"></textarea></label>
+    <div class="row2">
+      <label class="f"><span>Start time zone</span><select name="tz"></select></label>
+      <label class="f"><span>End time zone</span><select name="endTz"></select></label>
+    </div>
+    <label class="check"><input type="checkbox" name="unsure"> Still to confirm</label>
+    <p class="err" id="itemErr"></p>
+    <div class="acts"><button class="btn danger" type="button" id="itemDel">Delete</button><span class="sp"></span><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="tripSheet" aria-labelledby="tripTitle">
+  <form id="tripForm" novalidate>
+    <h3 id="tripTitle">New trip</h3>
+    <label class="f"><span>Trip name</span><input name="name" autocomplete="off" placeholder="e.g. Eurotrip"></label>
+    <div class="row2">
+      <label class="f"><span>First day</span><input type="date" name="start"></label>
+      <label class="f"><span>Last day</span><input type="date" name="end"></label>
+    </div>
+    <label class="f"><span>Main time zone</span><select name="tz"></select></label>
+    <label class="f"><span>Notes</span><textarea name="note" placeholder="Who's coming, what's left to book"></textarea></label>
+    <p class="err" id="tripErr"></p>
+    <div class="acts"><button class="btn danger" type="button" id="tripDel">Delete trip</button><span class="sp"></span><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="menuSheet" aria-labelledby="menuTitle">
+  <div class="pad">
+    <h3 id="menuTitle">Your trips on this phone</h3>
+    <p>Trips are saved on this phone only. Download a backup now and then, and load it on a new phone to bring everything back.</p>
+    <button class="btn wide" id="backupBtn" type="button">Download backup</button>
+    <button class="btn wide" id="loadBtn" type="button">Load trips from a file</button>
+    <p class="msg" id="menuMsg"></p>
+    <div class="acts"><span class="sp"></span><button class="btn" type="button" data-close>Close</button></div>
+  </div>
+</dialog>
+
+<script>{
+const KEY = 'trips-data-v1';
+const KINDS = [['flight','Flight'],['transit','Train / bus'],['stay','Stay'],['plan','Plan'],['food','Food'],['other','Other']];
+const TZS = [['Europe/Madrid','Spain & central Europe'],['America/Toronto','Montréal'],['Europe/London','UK & Portugal'],['Europe/Athens','Greece & Finland']];
+const TZ_SHORT = {'Europe/Madrid':'Spain time','America/Toronto':'Montréal time','Europe/London':'UK time','Europe/Athens':'Greece time'};
+const ICONS = {
+  flight:'<path d="M2.5 20h19"/><path d="M4 12.2l3.4 2 4-1.1-5-5.6 2.1-.6 7.2 4.6 4-1.1a1.6 1.6 0 0 1 .9 3.1L8 17.1 4 13.5z"/>',
+  transit:'<rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l1.5-4M15 20l-1.5-4M9 13h.01M15 13h.01"/>',
+  stay:'<path d="M3 19V6M3 14h18v5M21 14a3 3 0 0 0-3-3h-7v3"/><circle cx="7" cy="11" r="1.6"/>',
+  plan:'<path d="M12 21s-6-5.3-6-10.2a6 6 0 0 1 12 0C18 15.7 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/>',
+  food:'<path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7M7 6.5h4M17 3c-1.7 0-3 2-3 5.2 0 2.4 1.3 3.8 3 3.8v9"/>',
+  other:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>'
+};
+const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>';
+
+const $ = (id) => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; el.append(c.nodeType ? c : String(c)); }
+  return el;
+}
+function icon(kind) {
+  const wrap = h('span', { class: 'ico k-' + (ICONS[kind] ? kind : 'other'), 'aria-hidden': 'true' });
+  wrap.innerHTML = '<svg viewBox="0 0 24 24">' + (ICONS[kind] || ICONS.other) + '</svg>';
+  return wrap;
+}
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+};
+let toastTimer = 0;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+}
+
+/* cleaning data that comes from a file or a link */
+const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+const isTime = (s) => /^\d{2}:\d{2}$/.test(s || '');
+const str = (s, n) => (typeof s === 'string' ? s : '').slice(0, n);
+const okTz = (z) => (TZS.some(([v]) => v === z) ? z : 'Europe/Madrid');
+const uid = () => Math.random().toString(36).slice(2, 10);
+function cleanItem(i) {
+  i = i && typeof i === 'object' ? i : {};
+  return {
+    id: str(i.id, 40) || uid(), kind: KINDS.some(([k]) => k === i.kind) ? i.kind : 'other',
+    title: str(i.title, 160), date: isDate(i.date) ? i.date : '', time: isTime(i.time) ? i.time : '',
+    endDate: isDate(i.endDate) ? i.endDate : '', endTime: isTime(i.endTime) ? i.endTime : '',
+    tz: okTz(i.tz), endTz: okTz(i.endTz || i.tz), place: str(i.place, 200), note: str(i.note, 1000), unsure: !!i.unsure
+  };
+}
+function cleanTrip(t) {
+  t = t && typeof t === 'object' ? t : {};
+  return {
+    id: str(t.id, 40) || uid(), name: str(t.name, 100) || 'Untitled trip',
+    start: isDate(t.start) ? t.start : '', end: isDate(t.end) ? t.end : '', tz: okTz(t.tz), note: str(t.note, 1000),
+    items: (Array.isArray(t.items) ? t.items : []).slice(0, 400).map(cleanItem).filter((i) => i.date)
+  };
+}
+function cleanState(s) {
+  const trips = s && Array.isArray(s.trips) ? s.trips : (s && Array.isArray(s.items) ? [s] : []);
+  return { v: 1, trips: trips.slice(0, 100).map(cleanTrip) };
+}
+
+/* dates and time zones */
+const fmtCache = {};
+function partsFmt(tz) {
+  return fmtCache[tz] || (fmtCache[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }));
+}
+function tzOffset(ts, tz) {
+  let p;
+  try { p = partsFmt(tz).formatToParts(new Date(ts)); } catch (e) { return 0; }
+  const g = (t) => +p.find((x) => x.type === t).value;
+  return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour') % 24, g('minute')) - Math.floor(ts / 60000) * 60000;
+}
+function toUtc(date, time, tz) {
+  const [y, m, d] = date.split('-').map(Number);
+  const [hh, mm] = (time || '00:00').split(':').map(Number);
+  const guess = Date.UTC(y, m - 1, d, hh, mm);
+  const o1 = tzOffset(guess, tz);
+  let t = guess - o1;
+  const o2 = tzOffset(t, tz);
+  if (o2 !== o1) t = guess - o2;
+  return t;
+}
+function todayIn(tz) {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+  catch (e) { return new Date().toISOString().slice(0, 10); }
+}
+const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+const dFmt = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const dFmtY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const fmtDay = (d) => dFmt.format(new Date(d + 'T12:00:00Z'));
+const fmtDayY = (d) => dFmtY.format(new Date(d + 'T12:00:00Z'));
+const itemTz = (it, trip) => it.tz || trip.tz || 'Europe/Madrid';
+const startOf = (it, trip) => toUtc(it.date, it.time || '00:00', itemTz(it, trip));
+function endOf(it, trip) {
+  const etz = it.endTz || itemTz(it, trip);
+  if (it.endDate || it.endTime) {
+    const t = toUtc(it.endDate || it.date, it.endTime || '23:59', etz);
+    return t > startOf(it, trip) ? t : startOf(it, trip) + 36e5;
+  }
+  if (it.time) return startOf(it, trip) + 36e5;
+  return toUtc(it.date, '23:59', itemTz(it, trip));
+}
+function rel(ms) {
+  if (ms < 60000) return 'now';
+  const mins = Math.round(ms / 60000);
+  if (mins < 60) return 'in ' + mins + ' min';
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 36) return 'in ' + hrs + ' h' + (hrs < 10 && mins % 60 ? ' ' + (mins % 60) + ' min' : '');
+  return 'in ' + Math.round(ms / 864e5) + ' days';
+}
+function dayRel(it, trip) {
+  const n = dayDiff(todayIn(itemTz(it, trip)), it.date);
+  if (n <= 0) return 'today';
+  if (n === 1) return 'tomorrow';
+  return 'in ' + n + ' days';
+}
+
+/* state */
+let state;
+try { state = cleanState(JSON.parse(store.get(KEY) || 'null')); } catch (e) { state = { v: 1, trips: [] }; }
+let shared = null;           // a trip someone shared, shown read-only
+let selId = store.get('trip-sel');
+let editing = null, editingTrip = null;
+
+function persist() {
+  if (store.set(KEY, JSON.stringify(state))) { $('status').textContent = 'Saved'; setTimeout(() => { $('status').textContent = ''; }, 1500); }
+  else toast("Couldn't save on this phone");
+}
+const sortedTrips = () => state.trips.slice().sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+function currentTrip() {
+  if (shared) return shared;
+  let t = state.trips.find((x) => x.id === selId);
+  if (!t) {
+    const today = todayIn('America/Toronto');
+    t = sortedTrips().find((x) => (x.end || x.start || '') >= today) || sortedTrips()[0] || null;
+  }
+  return t;
+}
+const canEdit = () => !shared;
+
+/* sharing by link: the trip travels inside the link itself */
+function b64u(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function unb64u(s) {
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function packTrip(trip) {
+  const bytes = new TextEncoder().encode(JSON.stringify(cleanTrip(trip)));
+  if (window.CompressionStream) {
+    const z = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+    return 'z' + b64u(z);
+  }
+  return 'j' + b64u(bytes);
+}
+async function unpackTrip(code) {
+  let bytes = unb64u(code.slice(1));
+  if (code[0] === 'z') bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  return cleanTrip(JSON.parse(new TextDecoder().decode(bytes)));
+}
+async function shareTrip(trip) {
+  try {
+    const url = location.origin + location.pathname + '#trip=' + await packTrip(trip);
+    if (navigator.share) {
+      await navigator.share({ title: trip.name, text: trip.name + ' itinerary', url });
+    } else {
+      await navigator.clipboard.writeText(url);
+      toast('Link copied');
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    toast("Couldn't make the link");
+  }
+}
+async function readHash() {
+  const m = location.hash.match(/^#trip=([zj][A-Za-z0-9_-]+)$/);
+  if (!m) { shared = null; return; }
+  try { shared = await unpackTrip(m[1]); }
+  catch (e) { shared = null; toast("This trip link didn't open"); history.replaceState(null, '', location.pathname); }
+}
+
+/* render */
+function renderChips() {
+  const box = $('chips');
+  box.replaceChildren();
+  box.hidden = !!shared;
+  if (shared) return;
+  const cur = currentTrip();
+  for (const t of sortedTrips()) {
+    box.append(h('button', { class: 'chip', type: 'button', 'aria-pressed': String(!!cur && t.id === cur.id), onclick: () => { selId = t.id; store.set('trip-sel', t.id); render(); window.scrollTo(0, 0); } }, t.name || 'Untitled trip'));
+  }
+  box.append(h('button', { class: 'chip add', type: 'button', onclick: () => openTrip(null) }, '+ New trip'));
+}
+function tripLine(trip) {
+  if (!isDate(trip.start) || !isDate(trip.end)) return '';
+  const today = todayIn(trip.tz || 'Europe/Madrid');
+  if (today < trip.start) { const n = dayDiff(today, trip.start); return n === 1 ? 'Starts tomorrow' : 'Starts in ' + n + ' days'; }
+  if (today > trip.end) return 'Trip finished';
+  return 'Day ' + (dayDiff(trip.start, today) + 1) + ' of ' + (dayDiff(trip.start, trip.end) + 1);
+}
+function whenText(it, trip) {
+  let s = fmtDay(it.date);
+  if (it.time) s += ' · ' + it.time;
+  if (it.time && it.tz && it.tz !== trip.tz && TZ_SHORT[it.tz]) s += ' ' + TZ_SHORT[it.tz];
+  return s;
+}
+function renderHero() {
+  const box = $('hero');
+  box.replaceChildren();
+  const trip = currentTrip();
+  if (!trip) {
+    box.append(h('h1', null, 'Welcome to Trips'),
+      h('p', { class: 'tnote' }, 'Start a trip, or load trips from a backup file.'),
+      h('div', { class: 'acts' },
+        h('button', { class: 'btn primary', type: 'button', onclick: () => openTrip(null) }, 'New trip'),
+        h('button', { class: 'btn', type: 'button', onclick: () => $('fileIn').click() }, 'Load from file')));
+    return;
+  }
+  const btns = h('div', { class: 'heroBtns' });
+  const shareBtn = h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Share this trip', onclick: () => shareTrip(trip) });
+  shareBtn.innerHTML = SHARE_ICON;
+  btns.append(shareBtn);
+  if (canEdit()) btns.append(h('button', { class: 'btn ghost', type: 'button', onclick: () => openTrip(trip) }, 'Edit'));
+  box.append(h('div', { class: 'heroRow' },
+    h('div', { style: 'min-width:0' },
+      h('h1', null, trip.name || 'Untitled trip'),
+      isDate(trip.start) ? h('div', { class: 'dates' }, fmtDayY(trip.start) + (isDate(trip.end) ? ' to ' + fmtDayY(trip.end) : '')) : null),
+    btns));
+  const line = tripLine(trip);
+  if (line) box.append(h('span', { class: 'when' }, line));
+  if (trip.note) box.append(h('p', { class: 'tnote' }, trip.note));
+  const now = Date.now();
+  const items = trip.items.filter((i) => isDate(i.date)).sort((a, b) => startOf(a, trip) - startOf(b, trip));
+  const live = items.find((i) => i.kind !== 'stay' && startOf(i, trip) <= now && endOf(i, trip) > now);
+  const next = items.find((i) => startOf(i, trip) > now);
+  const pick = live || next;
+  if (pick) {
+    const card = h('div', { class: 'next' + (live ? ' now' : '') },
+      h('div', { class: 'lbl' }, live ? 'Happening now' : 'Next up'),
+      h('div', { class: 'ttl' }, pick.title || 'Untitled'),
+      h('div', { class: 'sub' }, whenText(pick, trip) + (pick.place ? ' · ' + pick.place : '')),
+      live ? null : h('div', { class: 'cd' }, pick.time ? rel(startOf(pick, trip) - now) : dayRel(pick, trip)));
+    if (pick.unsure) card.append(h('div', { class: 'tags' }, h('span', { class: 'tag warn' }, 'To confirm')));
+    box.append(card);
+  } else if (items.length) {
+    box.append(h('div', { class: 'next' }, h('div', { class: 'lbl' }, 'Next up'), h('div', { class: 'ttl' }, 'Nothing left on this trip')));
+  }
+  const unsure = items.filter((i) => i.unsure).length;
+  if (unsure) {
+    const c = h('div', { class: 'counts' });
+    c.append(h('b', null, String(unsure)), unsure === 1 ? ' item still to confirm' : ' items still to confirm');
+    box.append(c);
+  }
+}
+function timeCell(it) {
+  const cell = h('div', { class: 'time' });
+  if (it.time) {
+    cell.append(it.time);
+    if (it.endTime && it.kind !== 'stay') {
+      const plus = it.endDate && it.endDate !== it.date ? ' +' + dayDiff(it.date, it.endDate) : '';
+      cell.append(h('small', null, 'to ' + it.endTime + plus));
+    }
+  } else cell.append(h('small', null, it.kind === 'stay' ? 'Check in' : 'All day'));
+  return cell;
+}
+function renderDays() {
+  const box = $('days');
+  box.replaceChildren();
+  const trip = currentTrip();
+  if (!trip) return;
+  const items = trip.items.filter((i) => isDate(i.date)).sort((a, b) => startOf(a, trip) - startOf(b, trip) || (a.kind === 'stay') - (b.kind === 'stay'));
+  if (!items.length) {
+    box.append(h('div', { class: 'card empty' }, canEdit() ? 'Nothing planned yet. Tap Add to put in a flight, a stay or a plan.' : 'Nothing planned yet.'));
+    return;
+  }
+  const today = todayIn(trip.tz || 'Europe/Madrid');
+  const now = Date.now();
+  const groups = new Map();
+  for (const it of items) { if (!groups.has(it.date)) groups.set(it.date, []); groups.get(it.date).push(it); }
+  for (const [date, list] of groups) {
+    const head = h('div', { class: 'dayHead' }, h('h2', null, fmtDay(date)));
+    if (isDate(trip.start) && date >= trip.start && (!isDate(trip.end) || date <= trip.end)) head.append(h('span', { class: 'dn' }, 'Day ' + (dayDiff(trip.start, date) + 1)));
+    if (date === today) head.append(h('span', { class: 'today' }, 'Today'));
+    const ul = h('div', { class: 'list' });
+    for (const it of list) {
+      const s = startOf(it, trip), e = endOf(it, trip);
+      const cls = 'item' + (e <= now ? ' past' : (s <= now ? ' live' : ''));
+      const tags = h('div', { class: 'tags' });
+      if (it.unsure) tags.append(h('span', { class: 'tag warn' }, 'To confirm'));
+      if (it.kind === 'stay' && it.endDate && it.endDate !== it.date) tags.append(h('span', { class: 'tag' }, 'Until ' + fmtDay(it.endDate)));
+      else if (it.kind !== 'stay' && !it.time && it.endDate && it.endDate !== it.date) tags.append(h('span', { class: 'tag' }, 'To ' + fmtDay(it.endDate)));
+      if (it.time && it.tz && it.tz !== trip.tz && TZ_SHORT[it.tz]) tags.append(h('span', { class: 'tag' }, TZ_SHORT[it.tz]));
+      if (it.endTime && it.endTz && it.endTz !== (it.tz || trip.tz) && TZ_SHORT[it.endTz]) tags.append(h('span', { class: 'tag' }, 'Lands ' + it.endTime + ' ' + TZ_SHORT[it.endTz]));
+      const body = h('div', { class: 'body' },
+        h('div', { class: 't' }, it.title || 'Untitled'),
+        it.place ? h('div', { class: 'p' }, it.place) : null,
+        it.note ? h('div', { class: 'n' }, it.note) : null,
+        tags.childNodes.length ? tags : null);
+      ul.append(canEdit()
+        ? h('button', { class: cls, type: 'button', 'data-id': it.id, 'aria-label': 'Edit ' + (it.title || 'item'), onclick: () => openItem(it) }, timeCell(it), icon(it.kind), body)
+        : h('div', { class: cls, 'data-id': it.id }, timeCell(it), icon(it.kind), body));
+    }
+    box.append(h('div', { class: 'day' }, head, ul));
+  }
+}
+function render() {
+  const cur = currentTrip();
+  if (cur && !shared) selId = cur.id;
+  $('sharedBanner').hidden = !shared;
+  renderChips();
+  renderHero();
+  renderDays();
+  $('fab').hidden = !(canEdit() && cur);
+}
+
+/* item sheet */
+const fillTz = (sel) => sel.replaceChildren(...TZS.map(([v, l]) => h('option', { value: v }, l)));
+function openItem(it) {
+  const trip = currentTrip();
+  if (!trip || !canEdit()) return;
+  editing = it;
+  const f = $('itemForm').elements;
+  $('itemTitle').textContent = it ? 'Edit' : 'Add to itinerary';
+  $('itemErr').textContent = '';
+  const today = todayIn(trip.tz || 'Europe/Madrid');
+  const defDate = isDate(trip.start) && (today < trip.start || (isDate(trip.end) && today > trip.end)) ? trip.start : today;
+  const v = it || { kind: 'plan', title: '', date: defDate, time: '', endDate: '', endTime: '', place: '', note: '', tz: trip.tz, endTz: trip.tz, unsure: false };
+  for (const r of $('itemForm').querySelectorAll('input[name=kind]')) r.checked = r.value === (v.kind || 'plan');
+  f.title.value = v.title || ''; f.date.value = v.date || ''; f.time.value = v.time || '';
+  f.endDate.value = v.endDate || ''; f.endTime.value = v.endTime || '';
+  f.place.value = v.place || ''; f.note.value = v.note || '';
+  f.tz.value = v.tz || trip.tz; f.endTz.value = v.endTz || v.tz || trip.tz;
+  f.unsure.checked = !!v.unsure;
+  const del = $('itemDel'); del.hidden = !it; del.classList.remove('armed'); del.textContent = 'Delete';
+  $('itemSheet').showModal();
+}
+function submitItem(ev) {
+  ev.preventDefault();
+  const trip = currentTrip();
+  const f = $('itemForm').elements;
+  const title = f.title.value.trim();
+  if (!title) { $('itemErr').textContent = 'Give it a short name.'; f.title.focus(); return; }
+  if (!isDate(f.date.value)) { $('itemErr').textContent = 'Pick a date.'; f.date.focus(); return; }
+  const kindEl = $('itemForm').querySelector('input[name=kind]:checked');
+  const rec = cleanItem({
+    id: editing ? editing.id : uid(), kind: kindEl ? kindEl.value : 'plan', title,
+    date: f.date.value, time: f.time.value, endDate: f.endDate.value, endTime: f.endTime.value,
+    tz: f.tz.value, endTz: f.endTz.value, place: f.place.value.trim(), note: f.note.value.trim(), unsure: f.unsure.checked
+  });
+  const i = trip.items.findIndex((x) => x.id === rec.id);
+  if (i >= 0) trip.items[i] = rec; else trip.items.push(rec);
+  $('itemSheet').close();
+  persist();
+  render();
+  const el = document.querySelector('[data-id="' + rec.id.replace(/[^a-z0-9_-]/gi, '') + '"]');
+  if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); }
+}
+function deleteItem() {
+  const del = $('itemDel');
+  if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = 'Tap again to delete'; return; }
+  const trip = currentTrip();
+  trip.items = trip.items.filter((x) => x.id !== editing.id);
+  $('itemSheet').close();
+  persist();
+  render();
+}
+
+/* trip sheet */
+function openTrip(t) {
+  if (!canEdit()) return;
+  editingTrip = t;
+  const f = $('tripForm').elements;
+  $('tripTitle').textContent = t ? 'Edit trip' : 'New trip';
+  $('tripErr').textContent = '';
+  f.name.value = t ? t.name : ''; f.start.value = t ? t.start : ''; f.end.value = t ? t.end : '';
+  f.tz.value = t ? t.tz : 'Europe/Madrid'; f.note.value = t ? t.note : '';
+  const del = $('tripDel'); del.hidden = !t; del.classList.remove('armed'); del.textContent = 'Delete trip';
+  $('tripSheet').showModal();
+}
+function submitTrip(ev) {
+  ev.preventDefault();
+  const f = $('tripForm').elements;
+  const name = f.name.value.trim();
+  if (!name) { $('tripErr').textContent = 'Give the trip a name.'; f.name.focus(); return; }
+  if (isDate(f.start.value) && isDate(f.end.value) && f.end.value < f.start.value) { $('tripErr').textContent = 'The last day is before the first day.'; return; }
+  const vals = { name, start: f.start.value, end: f.end.value, tz: f.tz.value, note: f.note.value.trim() };
+  if (editingTrip) Object.assign(editingTrip, cleanTrip({ ...editingTrip, ...vals }));
+  else { const t = cleanTrip({ ...vals, id: uid(), items: [] }); state.trips.push(t); selId = t.id; store.set('trip-sel', t.id); }
+  $('tripSheet').close();
+  persist();
+  render();
+}
+function deleteTrip() {
+  const del = $('tripDel');
+  if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = 'Tap again: deletes the whole trip'; return; }
+  state.trips = state.trips.filter((x) => x.id !== editingTrip.id);
+  selId = null;
+  $('tripSheet').close();
+  persist();
+  render();
+}
+
+/* backup */
+function downloadBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: 'my-trips-' + todayIn('America/Toronto') + '.json' });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  $('menuMsg').textContent = 'Backup saved to your downloads.';
+}
+function addTrips(trips) {
+  let added = 0, updated = 0;
+  for (const t of trips) {
+    const i = state.trips.findIndex((x) => x.id === t.id);
+    if (i >= 0) { state.trips[i] = t; updated++; } else { state.trips.push(t); added++; }
+  }
+  persist();
+  return { added, updated };
+}
+$('fileIn').addEventListener('change', async () => {
+  const file = $('fileIn').files[0];
+  $('fileIn').value = '';
+  if (!file) return;
+  try {
+    if (file.size > 2e6) throw new Error('big');
+    const data = cleanState(JSON.parse(await file.text()));
+    if (!data.trips.length) throw new Error('empty');
+    const r = addTrips(data.trips);
+    selId = null;
+    render();
+    const msg = 'Loaded ' + (r.added + r.updated) + (r.added + r.updated === 1 ? ' trip' : ' trips');
+    $('menuMsg').textContent = msg; toast(msg);
+  } catch (e) {
+    $('menuMsg').textContent = "That file isn't a trips backup."; toast("That file isn't a trips backup");
+  }
+});
+
+/* install */
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('install').hidden = standalone(); });
+window.addEventListener('appinstalled', () => { $('install').hidden = true; installEvt = null; });
+$('install').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch (e) {}
+  installEvt = null; $('install').hidden = true;
+});
+
+/* boot */
+const kinds = $('kinds');
+for (const [v, l] of KINDS) kinds.append(h('label', null, h('input', { type: 'radio', name: 'kind', value: v }), h('span', null, l)));
+fillTz($('itemForm').elements.tz); fillTz($('itemForm').elements.endTz); fillTz($('tripForm').elements.tz);
+$('itemForm').addEventListener('submit', submitItem);
+$('tripForm').addEventListener('submit', submitTrip);
+$('itemDel').addEventListener('click', deleteItem);
+$('tripDel').addEventListener('click', deleteTrip);
+$('fab').addEventListener('click', () => openItem(null));
+$('menuBtn').addEventListener('click', () => { $('menuMsg').textContent = ''; $('menuSheet').showModal(); });
+$('backupBtn').addEventListener('click', downloadBackup);
+$('loadBtn').addEventListener('click', () => $('fileIn').click());
+for (const d of [$('itemSheet'), $('tripSheet'), $('menuSheet')]) {
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  for (const b of d.querySelectorAll('[data-close]')) b.addEventListener('click', () => d.close());
+}
+$('itemForm').elements.date.addEventListener('change', () => {
+  const f = $('itemForm').elements;
+  if (f.endDate.value && f.endDate.value < f.date.value) f.endDate.value = '';
+});
+$('sharedSave').addEventListener('click', () => {
+  if (!shared) return;
+  const copy = cleanTrip({ ...shared, id: uid() });
+  addTrips([copy]);
+  selId = copy.id; store.set('trip-sel', copy.id);
+  shared = null;
+  history.replaceState(null, '', location.pathname);
+  render();
+  toast('Saved to your trips');
+});
+$('sharedClose').addEventListener('click', () => { shared = null; history.replaceState(null, '', location.pathname); render(); });
+window.addEventListener('hashchange', () => readHash().then(render));
+const topEl = document.querySelector('.top');
+const setHH = () => document.documentElement.style.setProperty('--hh', topEl.offsetHeight + 'px');
+setHH();
+if (window.ResizeObserver) new ResizeObserver(setHH).observe(topEl);
+setInterval(renderHero, 60000);
+render();
+readHash().then(() => { if (shared) render(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}</script>
+</body>
+</html>
