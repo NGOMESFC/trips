@@ -756,7 +756,7 @@ function renderDays() {
   box.replaceChildren();
   const trip = currentTrip();
   if (!trip) return;
-  const items = trip.items.filter((i) => isDate(i.date)).sort((a, b) => startOf(a, trip) - startOf(b, trip) || (a.kind === 'stay') - (b.kind === 'stay'));
+  const items = trip.items.filter((i) => isDate(i.date)).sort((a, b) => a.date.localeCompare(b.date) || routeT(a, trip) - routeT(b, trip) || (a.kind === 'stay') - (b.kind === 'stay'));
   if (!items.length) {
     box.append(h('div', { class: 'card empty' }, canEdit() ? 'Nothing planned yet. Tap Add to put in a flight, a stay or a plan.' : 'Nothing planned yet.'));
     return;
