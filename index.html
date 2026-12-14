@@ -718,9 +718,9 @@ function renderHero() {
   if (line) box.append(h('span', { class: 'when' }, line));
   if (trip.note) box.append(h('p', { class: 'tnote' }, trip.note));
   const now = Date.now();
-  const items = trip.items.filter((i) => isDate(i.date)).sort((a, b) => startOf(a, trip) - startOf(b, trip));
+  const items = trip.items.filter((i) => isDate(i.date)).sort((a, b) => routeT(a, trip) - routeT(b, trip));
   const live = items.find((i) => i.kind !== 'stay' && startOf(i, trip) <= now && endOf(i, trip) > now);
-  const next = items.find((i) => startOf(i, trip) > now);
+  const next = items.find((i) => routeT(i, trip) > now);
   const pick = live || next;
   if (pick) {
     const card = h('div', { class: 'next' + (live ? ' now' : '') },
