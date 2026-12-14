@@ -19,7 +19,8 @@
 --orange:light-dark(#c85d0c,#f4a05a);--orange-soft:light-dark(#fdeee0,#36230f);
 --green:light-dark(#2c7a4b,#72d29b);--green-soft:light-dark(#e3f3ea,#14281d);
 --rose:light-dark(#b8355f,#f18cab);--rose-soft:light-dark(#fbe7ee,#351722);
---tile:light-dark(#ffffff,#171a20)}
+--tile:light-dark(#ffffff,#171a20);
+--sea:light-dark(#dde8f6,#101a2a);--land:light-dark(#fbfaf7,#232b38);--mapline:light-dark(#c9d1de,#3a4558);--onblue:light-dark(#fff,#0e1014)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -75,7 +76,7 @@ main{max-width:720px;margin:0 auto;padding:0 16px}
 .dayHead .today{font-size:12px;font-weight:700;color:var(--green);background:var(--green-soft);padding:2px 8px;border-radius:999px}
 .list{display:flex;flex-direction:column;gap:8px}
 .item{display:grid;grid-template-columns:62px 36px 1fr;gap:10px;align-items:start;width:100%;text-align:left;padding:12px 12px 12px 10px;background:var(--card);border:1px solid var(--line);border-radius:14px}
-button.item:active{transform:scale(.99)}
+div.item[role=button]:active{transform:scale(.99)}
 .item.past{opacity:.55}
 .item.live{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}
 .item.flash{animation:flash 1.6s ease-out}
@@ -124,6 +125,25 @@ button.item:active{transform:scale(.99)}
 .msg{font-size:14px!important;min-height:1em}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;font-weight:600;max-width:calc(100% - 32px);text-align:center}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mapcard{margin-top:12px;padding:4px 12px 12px;overflow:hidden}
+.mapHead{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border:0;background:transparent;padding:0 4px;text-align:left;font-weight:700;font-size:17px}
+.mapHead .mc{font-size:13px;font-weight:600;color:var(--muted);flex:1}
+.mapHead .chev{color:var(--muted);font-size:14px}
+.mapBox{position:relative;height:clamp(240px,62vw,380px);border-radius:12px;overflow:hidden;background:var(--sea)}
+.mapBox svg{position:absolute;inset:0;width:100%;height:100%}
+.mapBox .lbl{paint-order:stroke;stroke:var(--land);stroke-width:4px;stroke-linejoin:round}
+.mapKey{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:10px 4px 4px}
+.mapKey i{display:inline-block;width:22px;height:0;border-top:3px solid var(--blue);vertical-align:middle;margin-right:6px}
+.mapKey i.d{border-top-style:dashed}
+.stops{list-style:none;margin:6px 0 0;padding:0}
+.stops li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:8px 4px;border-top:1px solid var(--line)}
+.stops .num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--blue);color:var(--onblue);font-size:12px;font-weight:700}
+.stops .sn{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.stops .sn small{font-weight:500;color:var(--muted);margin-left:8px;font-size:13px}
+.mlink{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.mlink svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.item .mlink{margin-top:8px}
+div.item[role=button]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -145,6 +165,7 @@ button.item:active{transform:scale(.99)}
     <div class="acts"><button class="btn primary" id="sharedSave" type="button">Save to my trips</button><button class="btn" id="sharedClose" type="button">Close</button></div>
   </div>
   <section class="hero card" id="hero"></section>
+  <section class="card mapcard" id="mapCard" aria-label="Map" hidden></section>
   <section class="days" id="days" aria-label="Itinerary"></section>
 </main>
 <button class="fab" id="fab" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button>
@@ -165,6 +186,7 @@ button.item:active{transform:scale(.99)}
       <label class="f"><span>End time</span><input type="time" name="endTime"></label>
     </div>
     <label class="f"><span>Where</span><input name="place" autocomplete="off" placeholder="Airport, neighbourhood, venue"></label>
+    <label class="f"><span>Google Maps link (optional)</span><input name="link" type="url" inputmode="url" autocomplete="off" placeholder="Paste from Google Maps, Share"></label>
     <label class="f"><span>Notes</span><textarea name="note" placeholder="Anything worth remembering"></textarea></label>
     <div class="row2">
       <label class="f"><span>Start time zone</span><select name="tz"></select></label>
@@ -215,6 +237,7 @@ const ICONS = {
   food:'<path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7M7 6.5h4M17 3c-1.7 0-3 2-3 5.2 0 2.4 1.3 3.8 3 3.8v9"/>',
   other:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>'
 };
+const PIN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10.2a6 6 0 0 1 12 0C18 15.7 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/></svg>';
 const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>';
 
 const $ = (id) => document.getElementById(id);
@@ -257,7 +280,7 @@ function cleanItem(i) {
     id: str(i.id, 40) || uid(), kind: KINDS.some(([k]) => k === i.kind) ? i.kind : 'other',
     title: str(i.title, 160), date: isDate(i.date) ? i.date : '', time: isTime(i.time) ? i.time : '',
     endDate: isDate(i.endDate) ? i.endDate : '', endTime: isTime(i.endTime) ? i.endTime : '',
-    tz: okTz(i.tz), endTz: okTz(i.endTz || i.tz), place: str(i.place, 200), note: str(i.note, 1000), unsure: !!i.unsure
+    tz: okTz(i.tz), endTz: okTz(i.endTz || i.tz), place: str(i.place, 200), link: okLink(i.link), note: str(i.note, 1000), unsure: !!i.unsure
   };
 }
 function cleanTrip(t) {
@@ -398,6 +421,252 @@ async function readHash() {
   catch (e) { shared = null; toast("This trip link didn't open"); history.replaceState(null, '', location.pathname); }
 }
 
+
+/* maps */
+const WORLD = 'https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js';
+// name variants (lower case, no accents), lat, lon, label, airport codes, place-only
+const PLACES = [
+  [['montreal'],45.50,-73.57,'Montréal',['YUL']],[['toronto'],43.65,-79.38,'Toronto',['YYZ']],[['quebec city','ville de quebec'],46.81,-71.21,'Québec City',['YQB']],
+  [['ottawa'],45.42,-75.70,'Ottawa',['YOW']],[['vancouver'],49.28,-123.12,'Vancouver',['YVR']],[['new york','nyc'],40.71,-74.01,'New York',['JFK','LGA','EWR']],
+  [['boston'],42.36,-71.06,'Boston',['BOS']],[['miami'],25.76,-80.19,'Miami',['MIA']],[['cancun'],21.16,-86.85,'Cancún',['CUN']],
+  [['madrid'],40.42,-3.70,'Madrid',['MAD']],[['seville','sevilla'],37.39,-5.98,'Seville',['SVQ']],[['barcelona'],41.39,2.17,'Barcelona',['BCN']],
+  [['valencia'],39.47,-0.38,'Valencia',['VLC']],[['malaga'],36.72,-4.42,'Málaga',['AGP']],[['granada'],37.18,-3.60,'Granada',['GRX']],
+  [['cordoba'],37.89,-4.78,'Córdoba',[]],[['cadiz'],36.53,-6.29,'Cádiz',[]],[['jerez'],36.69,-6.14,'Jerez',['XRY']],[['ronda'],36.74,-5.17,'Ronda',[]],
+  [['huelva'],37.26,-6.95,'Huelva',[]],[['toledo'],39.86,-4.02,'Toledo',[]],[['bilbao'],43.26,-2.93,'Bilbao',['BIO']],[['san sebastian','donostia'],43.32,-1.98,'San Sebastián',['EAS']],
+  [['ibiza'],38.91,1.43,'Ibiza',['IBZ']],[['palma','mallorca','majorca'],39.57,2.65,'Palma',['PMI']],[['gibraltar'],36.14,-5.35,'Gibraltar',['GIB']],
+  [['lisbon','lisboa'],38.72,-9.14,'Lisbon',['LIS']],[['porto','oporto'],41.15,-8.61,'Porto',['OPO']],[['faro','algarve'],37.02,-7.93,'Faro',['FAO']],
+  [['paris'],48.86,2.35,'Paris',['CDG','ORY']],[['nice'],43.70,7.27,'Nice',['NCE'],1],[['marseille'],43.30,5.37,'Marseille',['MRS']],[['lyon'],45.76,4.84,'Lyon',['LYS']],
+  [['london'],51.51,-0.13,'London',['LHR','LGW','STN','LTN']],[['edinburgh'],55.95,-3.19,'Edinburgh',['EDI']],[['dublin'],53.35,-6.26,'Dublin',['DUB']],
+  [['amsterdam'],52.37,4.90,'Amsterdam',['AMS']],[['brussels','bruxelles'],50.85,4.35,'Brussels',['BRU']],[['copenhagen'],55.68,12.57,'Copenhagen',['CPH']],
+  [['stockholm'],59.33,18.07,'Stockholm',['ARN']],[['oslo'],59.91,10.75,'Oslo',['OSL']],[['helsinki'],60.17,24.94,'Helsinki',['HEL']],
+  [['berlin'],52.52,13.40,'Berlin',['BER']],[['munich','muenchen','munchen'],48.14,11.58,'Munich',['MUC']],[['hamburg'],53.55,9.99,'Hamburg',['HAM']],
+  [['frankfurt'],50.11,8.68,'Frankfurt',['FRA']],[['cologne','koln'],50.94,6.96,'Cologne',['CGN']],[['zurich'],47.38,8.54,'Zurich',['ZRH']],[['geneva','geneve'],46.20,6.14,'Geneva',['GVA']],
+  [['prague','praha'],50.08,14.44,'Prague',['PRG']],[['vienna','wien'],48.21,16.37,'Vienna',['VIE']],[['salzburg'],47.81,13.06,'Salzburg',['SZG']],
+  [['budapest'],47.50,19.04,'Budapest',['BUD']],[['krakow'],50.06,19.94,'Krakow',['KRK']],[['warsaw','warszawa'],52.23,21.01,'Warsaw',['WAW']],
+  [['ljubljana'],46.06,14.51,'Ljubljana',['LJU']],[['zagreb'],45.81,15.98,'Zagreb',['ZAG']],[['split'],43.51,16.44,'Split',['SPU'],1],[['dubrovnik'],42.65,18.09,'Dubrovnik',['DBV']],
+  [['rome','roma'],41.90,12.50,'Rome',['FCO','CIA']],[['milan','milano'],45.46,9.19,'Milan',['MXP','LIN']],[['florence','firenze'],43.77,11.26,'Florence',['FLR']],
+  [['venice','venezia'],45.44,12.32,'Venice',['VCE']],[['naples','napoli'],40.85,14.27,'Naples',['NAP']],[['athens'],37.98,23.73,'Athens',['ATH']],
+  [['santorini'],36.39,25.46,'Santorini',['JTR']],[['mykonos'],37.45,25.33,'Mykonos',['JMK']],[['istanbul'],41.01,28.98,'Istanbul',['IST','SAW']],
+  [['marrakech','marrakesh'],31.63,-7.99,'Marrakech',['RAK']],[['tangier','tanger'],35.76,-5.83,'Tangier',['TNG']]
+];
+const plain = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const PL_BY_CODE = {};
+const PL_RX = [];
+PLACES.forEach((p, i) => {
+  for (const c of p[4]) PL_BY_CODE[c] = i;
+  for (const n of p[0]) PL_RX.push([new RegExp('(^|[^a-z])' + n.replace(/ /g, '[ -]') + '(?![a-z])', 'g'), i, !!p[5]]);
+});
+function okLink(u) {
+  let x;
+  try { x = new URL(String(u || '').trim()); } catch (e) { return ''; }
+  if (x.protocol !== 'https:' || x.username || x.password || x.port) return '';
+  const host = x.hostname.toLowerCase(), path = x.pathname;
+  const ok = host === 'maps.app.goo.gl' || (host === 'goo.gl' && path.startsWith('/maps')) ||
+    /^maps\.google\.[a-z.]{2,7}$/.test(host) || (/^(www\.)?google\.[a-z.]{2,7}$/.test(host) && path.startsWith('/maps'));
+  return ok ? x.href.slice(0, 600) : '';
+}
+function coordsIn(s) {
+  s = String(s || '');
+  const m = s.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/) || s.match(/[?&](?:q|query|ll|destination)=(-?\d{1,2}\.\d+)(?:,|%2C)(-?\d{1,3}\.\d+)/i) || s.match(/^\s*(-?\d{1,2}\.\d{2,}),\s*(-?\d{1,3}\.\d{2,})\s*$/);
+  if (!m) return null;
+  const la = +m[1], lo = +m[2];
+  return Math.abs(la) <= 85 && Math.abs(lo) <= 180 ? [la, lo] : null;
+}
+// known places named in a text, in the order they appear
+function placesIn(text, withAmbiguous) {
+  const hits = [];
+  const low = plain(text);
+  for (const [rx, i, amb] of PL_RX) {
+    if (amb && !withAmbiguous) continue;
+    rx.lastIndex = 0; let m;
+    while ((m = rx.exec(low))) hits.push([m.index + m[1].length, i]);
+  }
+  const crx = /\b([A-Z]{3})\b/g; let m;
+  while ((m = crx.exec(String(text || '')))) if (m[1] in PL_BY_CODE) hits.push([m.index, PL_BY_CODE[m[1]]]);
+  hits.sort((a, b) => a[0] - b[0]);
+  const out = [];
+  for (const [, i] of hits) if (out[out.length - 1] !== i) out.push(i);
+  return out;
+}
+const isMove = (it) => it.kind === 'flight' || it.kind === 'transit';
+const ptOf = (i) => ({ key: 'p' + i, lat: PLACES[i][1], lon: PLACES[i][2], label: PLACES[i][3], code: PLACES[i][4][0] || '' });
+function itemPoints(it) {
+  const ll = coordsIn(it.link) || coordsIn(it.place);
+  if (ll && !isMove(it)) {
+    const near = placesIn(it.place, true)[0];
+    return [{ key: 'll' + ll[0].toFixed(3) + ',' + ll[1].toFixed(3), lat: ll[0], lon: ll[1], label: near != null ? PLACES[near][3] : (it.place || it.title || 'Place').slice(0, 40), own: true }];
+  }
+  let idx = placesIn(it.place, true);
+  if (isMove(it)) { if (idx.length < 2) { const t = placesIn(it.title, false); if (t.length >= 2) idx = t; } }
+  else if (!idx.length) idx = placesIn(it.title, false).slice(0, 1);
+  else idx = idx.slice(0, 1);
+  return idx.map(ptOf);
+}
+const pinLink = (p) => gmSearch(p.own ? p.lat.toFixed(5) + ',' + p.lon.toFixed(5) : p.label);
+const gmSearch = (q) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+function itemMapLink(it) {
+  const own = okLink(it.link);
+  if (own) return [own, 'Open in Maps'];
+  const pts = itemPoints(it);
+  if (it.kind === 'transit' && pts.length >= 2) {
+    return ['https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(pts[0].label) + '&destination=' + encodeURIComponent(pts[pts.length - 1].label) + '&travelmode=transit', 'Directions'];
+  }
+  if (it.kind === 'flight') {
+    if (!pts.length) return null;
+    const p = pts[0];
+    return [gmSearch(p.code ? p.code + ' airport' : p.label + ' airport'), p.label + ' airport'];
+  }
+  const q = it.place || (pts.length ? it.title : '');
+  return q ? [gmSearch(q), 'Open in Maps'] : null;
+}
+// an untimed stay counts from the evening and an untimed plan from midday, so arrivals come first
+const routeT = (it, trip) => (it.time ? startOf(it, trip) : toUtc(it.date, it.kind === 'stay' ? '23:00' : '12:00', itemTz(it, trip)));
+function tripRoute(trip) {
+  const items = trip.items.filter((i) => isDate(i.date)).sort((a, b) => routeT(a, trip) - routeT(b, trip));
+  const stops = [], byKey = {}, segs = [], seen = {};
+  let last = null;
+  const visit = (p, mode) => {
+    if (!byKey[p.key]) { byKey[p.key] = { ...p, n: stops.length + 1, first: null }; stops.push(byKey[p.key]); }
+    if (last && last.key !== p.key) {
+      const id = last.key + '>' + p.key + mode;
+      if (!seen[id]) { seen[id] = 1; segs.push({ a: byKey[last.key], b: byKey[p.key], mode }); }
+    }
+    last = byKey[p.key];
+  };
+  for (const it of items) {
+    const pts = itemPoints(it);
+    if (!pts.length) continue;
+    if (isMove(it) && pts.length >= 2) {
+      if (last && last.key !== pts[0].key) visit(pts[0], 'gap');
+      pts.forEach((p, k) => visit(p, k ? (it.kind === 'flight' ? 'fly' : 'ground') : 'gap'));
+    } else visit(pts[0], 'gap');
+    pts.forEach((p, k) => { if (!byKey[p.key].first) byKey[p.key].first = k && it.endDate ? it.endDate : it.date; });
+  }
+  return { stops, segs };
+}
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let worldState = 0; // 0 not asked, 1 loading, 2 ready, 3 failed
+let land = null;
+function decodeRing(c, off, sc) {
+  const r = []; let px = off[0], py = off[1];
+  for (let i = 0; i < c.length; i += 2) {
+    let x = c.charCodeAt(i) - 64, y = c.charCodeAt(i + 1) - 64;
+    x = (x >> 1) ^ (-(x & 1)); y = (y >> 1) ^ (-(y & 1));
+    x += px; y += py; px = x; py = y; r.push([x / sc, y / sc]);
+  }
+  return r;
+}
+function loadWorld() {
+  if (worldState) return;
+  worldState = 1;
+  window.echarts = { registerMap(name, g) {
+    if (name !== 'world' || !g || !g.features) return;
+    try {
+      const enc = g.UTF8Encoding, sc = g.UTF8Scale || 1024; land = [];
+      for (const f of g.features) {
+        const gm = f.geometry; if (!gm) continue;
+        const polys = gm.type === 'Polygon' ? [gm.coordinates] : gm.type === 'MultiPolygon' ? gm.coordinates : [];
+        const offs = gm.type === 'Polygon' ? [gm.encodeOffsets] : gm.encodeOffsets;
+        polys.forEach((p, pi) => {
+          const rings = p.map((r, ri) => (enc && typeof r === 'string' ? decodeRing(r, offs[pi][ri], sc) : r));
+          const o = rings[0]; if (!o || !o.length) return;
+          let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+          for (const q of o) { a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); }
+          land.push({ rings, box: [a, b, c, d] });
+        });
+      }
+      worldState = 2;
+    } catch (e) { land = null; worldState = 3; }
+    drawMap();
+  } };
+  const s = document.createElement('script');
+  s.src = WORLD; s.crossOrigin = 'anonymous'; s.async = true;
+  s.onerror = () => { worldState = 3; drawMap(); };
+  document.head.append(s);
+}
+const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + Math.max(-80, Math.min(80, lat)) * Math.PI / 360));
+let mapRoute = null;
+function drawMap() {
+  const box = $('mapBox');
+  if (!box || !mapRoute || !mapRoute.stops.length) return;
+  const W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) return;
+  const { stops, segs } = mapRoute;
+  let w = Math.min(...stops.map((p) => p.lon)), e = Math.max(...stops.map((p) => p.lon));
+  let s = Math.min(...stops.map((p) => p.lat)), n = Math.max(...stops.map((p) => p.lat));
+  const minSpan = 2.5;
+  if (e - w < minSpan) { const c = (e + w) / 2; w = c - minSpan / 2; e = c + minSpan / 2; }
+  if (n - s < minSpan * 0.6) { const c = (n + s) / 2; s = c - minSpan * 0.3; n = c + minSpan * 0.3; }
+  const padX = 56, padTop = 30, padBot = 26;
+  const xs = (e - w) * Math.PI / 180, ys = merc(n) - merc(s);
+  const sc = Math.min((W - padX * 2) / xs, (H - padTop - padBot) / ys);
+  const cx = (w + e) / 2, cy = (merc(n) + merc(s)) / 2;
+  const pr = (lon, lat) => [W / 2 + (lon - cx) * Math.PI / 180 * sc, (H + padTop - padBot) / 2 - (merc(lat) - cy) * sc];
+  const vw = cx - (W / 2) / sc * 180 / Math.PI - 2, ve = cx + (W / 2) / sc * 180 / Math.PI + 2;
+  let out = '';
+  if (land) {
+    let d = '';
+    for (const L of land) {
+      const [a, b, c, dd] = L.box;
+      if (b < vw || a > ve || dd < s - 25 || c > n + 25) continue;
+      for (const r of L.rings) d += 'M' + r.map((q) => pr(q[0], q[1]).map((v) => v.toFixed(1)).join(',')).join('L') + 'Z';
+    }
+    out += '<path d="' + d + '" fill="var(--land)" stroke="var(--mapline)" stroke-width="0.8" fill-rule="evenodd"/>';
+  }
+  const P = {}; for (const p of stops) P[p.key] = pr(p.lon, p.lat);
+  for (const g of segs) {
+    const a = P[g.a.key], b = P[g.b.key];
+    if (g.mode === 'fly') {
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], bend = 0.18;
+      out += '<path d="M' + a + 'Q' + (mx - dy * bend).toFixed(1) + ',' + (my + dx * bend).toFixed(1) + ' ' + b + '" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-dasharray="7 6" stroke-linecap="round"/>';
+    } else if (g.mode === 'ground') {
+      out += '<path d="M' + a + 'L' + b + '" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linecap="round"/>';
+    } else {
+      out += '<path d="M' + a + 'L' + b + '" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round"/>';
+    }
+  }
+  const small = W < 420;
+  const placed = [];
+  for (const p of stops) {
+    const [x, y] = P[p.key];
+    const r = small ? 10 : 12;
+    const right = x < W - 90;
+    let ly = y + 5;
+    for (const q of placed) if (Math.abs(q[0] - x) < 110 && Math.abs(q[1] - ly) < 16) ly = q[1] + 17;
+    placed.push([x, ly]);
+    out += '<a href="' + esc(pinLink(p)) + '" target="_blank" rel="noopener" aria-label="' + esc(p.label) + ' in Google Maps">' +
+      '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="var(--blue)" stroke="var(--card)" stroke-width="2.5"/>' +
+      '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle" font-size="' + (small ? 11 : 12) + '" font-weight="700" fill="var(--onblue)">' + p.n + '</text>' +
+      '<text class="lbl" x="' + (right ? x + r + 5 : x - r - 5).toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + (right ? 'start' : 'end') + '" font-size="' + (small ? 13 : 14) + '" font-weight="600" fill="var(--ink)">' + esc(p.label) + '</text></a>';
+  }
+  if (worldState === 3) out += '<text x="12" y="' + (H - 10) + '" font-size="12" fill="var(--muted)">Coastlines need the internet once</text>';
+  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">' + out + '</svg>';
+}
+function renderMap() {
+  const card = $('mapCard');
+  card.replaceChildren();
+  const trip = currentTrip();
+  mapRoute = trip ? tripRoute(trip) : null;
+  if (!mapRoute || !mapRoute.stops.length) { card.hidden = true; return; }
+  card.hidden = false;
+  const open = store.get('map-open') !== '0';
+  const toggle = h('button', { class: 'mapHead', type: 'button', 'aria-expanded': String(open), onclick: () => { store.set('map-open', open ? '0' : '1'); renderMap(); } },
+    h('span', null, 'Map'), h('span', { class: 'mc' }, mapRoute.stops.length + (mapRoute.stops.length === 1 ? ' place' : ' places')), h('span', { class: 'chev', 'aria-hidden': 'true' }, open ? '▴' : '▾'));
+  card.append(toggle);
+  if (!open) return;
+  card.append(h('div', { class: 'mapBox', id: 'mapBox', role: 'img', 'aria-label': 'Route map: ' + mapRoute.stops.map((p) => p.label).join(', ') }));
+  card.append(h('div', { class: 'mapKey' }, h('span', null, h('i', null), 'Train or bus'), h('span', null, h('i', { class: 'd' }), 'Flight'), h('span', null, 'Tap a pin to open it in Google Maps')));
+  const ol = h('ol', { class: 'stops' });
+  for (const p of mapRoute.stops) {
+    ol.append(h('li', null, h('span', { class: 'num' }, String(p.n)),
+      h('span', { class: 'sn' }, p.label, p.first ? h('small', null, fmtDay(p.first)) : null),
+      h('a', { class: 'mlink', href: pinLink(p), target: '_blank', rel: 'noopener' }, 'Maps')));
+  }
+  card.append(ol);
+  loadWorld();
+  requestAnimationFrame(drawMap);
+}
+
 /* render */
 function renderChips() {
   const box = $('chips');
@@ -515,8 +784,16 @@ function renderDays() {
         it.place ? h('div', { class: 'p' }, it.place) : null,
         it.note ? h('div', { class: 'n' }, it.note) : null,
         tags.childNodes.length ? tags : null);
+      const ml = itemMapLink(it);
+      if (ml) {
+        const a = h('a', { class: 'mlink', href: ml[0], target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() });
+        a.innerHTML = PIN_ICON; a.append(ml[1]);
+        body.append(h('div', null, a));
+      }
       ul.append(canEdit()
-        ? h('button', { class: cls, type: 'button', 'data-id': it.id, 'aria-label': 'Edit ' + (it.title || 'item'), onclick: () => openItem(it) }, timeCell(it), icon(it.kind), body)
+        ? h('div', { class: cls, role: 'button', tabindex: '0', 'data-id': it.id, 'aria-label': 'Edit ' + (it.title || 'item'),
+            onclick: () => openItem(it), onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); openItem(it); } } },
+            timeCell(it), icon(it.kind), body)
         : h('div', { class: cls, 'data-id': it.id }, timeCell(it), icon(it.kind), body));
     }
     box.append(h('div', { class: 'day' }, head, ul));
@@ -528,6 +805,7 @@ function render() {
   $('sharedBanner').hidden = !shared;
   renderChips();
   renderHero();
+  renderMap();
   renderDays();
   $('fab').hidden = !(canEdit() && cur);
 }
@@ -543,11 +821,11 @@ function openItem(it) {
   $('itemErr').textContent = '';
   const today = todayIn(trip.tz || 'Europe/Madrid');
   const defDate = isDate(trip.start) && (today < trip.start || (isDate(trip.end) && today > trip.end)) ? trip.start : today;
-  const v = it || { kind: 'plan', title: '', date: defDate, time: '', endDate: '', endTime: '', place: '', note: '', tz: trip.tz, endTz: trip.tz, unsure: false };
+  const v = it || { kind: 'plan', title: '', date: defDate, time: '', endDate: '', endTime: '', place: '', link: '', note: '', tz: trip.tz, endTz: trip.tz, unsure: false };
   for (const r of $('itemForm').querySelectorAll('input[name=kind]')) r.checked = r.value === (v.kind || 'plan');
   f.title.value = v.title || ''; f.date.value = v.date || ''; f.time.value = v.time || '';
   f.endDate.value = v.endDate || ''; f.endTime.value = v.endTime || '';
-  f.place.value = v.place || ''; f.note.value = v.note || '';
+  f.place.value = v.place || ''; f.link.value = v.link || ''; f.note.value = v.note || '';
   f.tz.value = v.tz || trip.tz; f.endTz.value = v.endTz || v.tz || trip.tz;
   f.unsure.checked = !!v.unsure;
   const del = $('itemDel'); del.hidden = !it; del.classList.remove('armed'); del.textContent = 'Delete';
@@ -560,11 +838,12 @@ function submitItem(ev) {
   const title = f.title.value.trim();
   if (!title) { $('itemErr').textContent = 'Give it a short name.'; f.title.focus(); return; }
   if (!isDate(f.date.value)) { $('itemErr').textContent = 'Pick a date.'; f.date.focus(); return; }
+  if (f.link.value.trim() && !okLink(f.link.value)) { $('itemErr').textContent = 'That link isn\'t a Google Maps link. Use Share in Google Maps and paste it here.'; f.link.focus(); return; }
   const kindEl = $('itemForm').querySelector('input[name=kind]:checked');
   const rec = cleanItem({
     id: editing ? editing.id : uid(), kind: kindEl ? kindEl.value : 'plan', title,
     date: f.date.value, time: f.time.value, endDate: f.endDate.value, endTime: f.endTime.value,
-    tz: f.tz.value, endTz: f.endTz.value, place: f.place.value.trim(), note: f.note.value.trim(), unsure: f.unsure.checked
+    tz: f.tz.value, endTz: f.endTz.value, place: f.place.value.trim(), link: f.link.value.trim(), note: f.note.value.trim(), unsure: f.unsure.checked
   });
   const i = trip.items.findIndex((x) => x.id === rec.id);
   if (i >= 0) trip.items[i] = rec; else trip.items.push(rec);
@@ -703,6 +982,8 @@ const setHH = () => document.documentElement.style.setProperty('--hh', topEl.off
 setHH();
 if (window.ResizeObserver) new ResizeObserver(setHH).observe(topEl);
 setInterval(renderHero, 60000);
+let mapW = 0;
+window.addEventListener('resize', () => { const b = $('mapBox'); if (b && b.clientWidth !== mapW) { mapW = b.clientWidth; drawMap(); } });
 render();
 readHash().then(() => { if (shared) render(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
