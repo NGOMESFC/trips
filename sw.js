@@ -1,4 +1,4 @@
-const CACHE = 'trips-v2';
+const CACHE = 'trips-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './favicon.png'];
 // The world outline for the map comes from a CDN; keep a copy so the map works offline.
 const EXTRA = ['https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js'];
@@ -26,7 +26,8 @@ self.addEventListener('fetch', (e) => {
   }
   if (req.mode === 'navigate') {
     // Newest version when online, the saved copy when offline.
-    e.respondWith(fetch(req).then((res) => {
+    // Always ask GitHub for the latest page, so updates show up on the next open.
+    e.respondWith(fetch('./index.html', { cache: 'no-cache' }).then((res) => {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put('./index.html', copy));
       return res;
